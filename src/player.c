@@ -30,7 +30,7 @@ static struct ui_view ui;
 static struct ui_widget *play_button, *stop_button, *name_label, *status_label;
 
 static struct fx_proxy mixer;
-static bool have_mixer, test;
+static bool have_mixer;
 static int file = -1;
 static char name[96];
 static enum state state = EMPTY;
@@ -79,10 +79,8 @@ static void update(void)
 
 static void said(const char *what)
 {
-    if (test) {
-        printf("player: %s %s\n", what, name);
-        fflush(stdout);
-    }
+    printf("player: %s %s\n", what, name); /* the system log */
+    fflush(stdout);
 }
 
 static void close_stream(void)
@@ -289,7 +287,6 @@ int main(int argc, char **argv)
     if (util_version(argc, argv, "player")) {
         return 0;
     }
-    test = argc > 1 && strcmp(argv[argc - 1], "test") == 0;
     if (argc > 1 && argv[1][0] == '/') {
         const char *slash = strrchr(argv[1], '/');
         snprintf(name, sizeof(name), "%s", slash + 1);
