@@ -1,0 +1,13 @@
+{
+    format: 1, name: "player", version: "0.1.0", release: 1, arch: "x86_64",
+    summary: "Music Player",
+    maintainer: "William McGrath <william@vworp.net>",
+    description: "Play mp3 music and sounds: play, pause and stop. Double-click a .mp3 file in Files to hear it.",
+    depends: ["desktop >= 0.7.0", "audio >= 0.7.0"],
+    stage: [
+        "bin/player",
+    ],
+    apps: [
+        {name: "player", title: "Music Player", icon: "file-music", exec: "/bin/player", description: "Play mp3 files", category: "Productivity", grants: ["audio"], at: "160,110", opens: [".mp3"]},
+    ],
+}

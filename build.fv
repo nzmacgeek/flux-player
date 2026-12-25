@@ -1,0 +1,7 @@
+# How the programs are compiled (flux-os tools/sdk/flux_build.py).
+{
+    format: 1,
+    programs: [
+        {name: "player", sources: ["src/player.c"], libs: ["audio", "ui", "gfx"]},
+    ],
+}
