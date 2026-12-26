@@ -364,9 +364,7 @@ static void save_list(void)
         }
     }
     (void)write_list(&keep, LAST);
-    playlist_clear(&keep);
-    free(keep.item);
-    free(keep.order);
+    playlist_free(&keep);
 }
 
 /* ---------------------------------------------------------------- playing */

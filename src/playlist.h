@@ -40,6 +40,8 @@ void playlist_remove(struct playlist *p, size_t at);
 /* Move an entry one up (-1) or down (+1): where it is now. */
 size_t playlist_move(struct playlist *p, size_t at, int direction);
 void playlist_clear(struct playlist *p);
+/* Clear it and give back its memory. */
+void playlist_free(struct playlist *p);
 void playlist_set_shuffle(struct playlist *p, bool on);
 
 /* Make `current` the track after (forward) or before it. `ended` is true when the one playing ran out, which

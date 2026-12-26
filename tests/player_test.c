@@ -86,14 +86,14 @@ static void test_playlist(void)
     struct playlist again = { 0 };
     CHECK(playlist_read_m3u(&again, out, n, "/home/ada") == 3);
     CHECK(strcmp(again.item[0].path, p.item[0].path) == 0);
-    playlist_clear(&again);
+    playlist_free(&again);
     playlist_clear(&p);
 
     for (int i = 0; i < PLAYLIST_MAX; i++) {
         CHECK(playlist_add(&p, "/a.mp3", NULL, 0));
     }
     CHECK(!playlist_add(&p, "/a.mp3", NULL, 0));
-    playlist_clear(&p);
+    playlist_free(&p);
 }
 
 static void test_skin(void)

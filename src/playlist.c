@@ -138,6 +138,16 @@ void playlist_clear(struct playlist *p)
     p->current = 0;
 }
 
+void playlist_free(struct playlist *p)
+{
+    playlist_clear(p);
+    free(p->item);
+    free(p->order);
+    p->item = NULL;
+    p->order = NULL;
+    p->cap = 0;
+}
+
 void playlist_set_shuffle(struct playlist *p, bool on)
 {
     p->shuffle = on;
