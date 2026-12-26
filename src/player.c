@@ -379,8 +379,10 @@ static const char *trouble(enum engine_result r)
     case ENGINE_UNREADABLE: return "That file cannot be opened. It may have been moved: add it again.";
     case ENGINE_UNPLAYABLE: return "That file is not sound this player can play. Try mp3, WAV, FLAC or Ogg.";
     case ENGINE_BROKEN: return "Sound stopped working. Press Play to try again.";
-    default: return "";
+    case ENGINE_OK:
+    case ENGINE_FINISHED: break;
     }
+    return "";
 }
 
 static bool load_current(void)
@@ -700,8 +702,10 @@ static const char *state_words(void)
     switch (engine_state()) {
     case ENGINE_PLAYING: return "Playing";
     case ENGINE_PAUSED: return "Paused. Press Play to go on.";
-    default: return "Stopped. Press Play to start.";
+    case ENGINE_EMPTY:
+    case ENGINE_STOPPED: break;
     }
+    return "Stopped. Press Play to start.";
 }
 
 static void draw_display(void *context, struct gfx_surface *s, const struct gfx_font *f, const struct ui_theme *t,
