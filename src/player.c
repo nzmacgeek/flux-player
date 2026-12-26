@@ -1247,13 +1247,6 @@ static void event(void *arg, const struct WindowEventKind *e)
     }
 }
 
-static bool closing(void *arg)
-{
-    (void)arg;
-    hide = engine_state() == ENGINE_PLAYING || engine_state() == ENGINE_PAUSED;
-    return true;
-}
-
 static struct ui_widget *button(struct ui_layout *row, int32_t width, uint32_t id, const char *text)
 {
     return ui_view_button(&ui, row, width > 0 ? UI_FIXED(width) : UI_FILL, id, text, pressed, NULL);
@@ -1323,10 +1316,12 @@ static int show_window(void)
     memset(&ui, 0, sizeof(ui));
     app = (struct ui_app){ .title = "Music Player", .width = WIDTH, .height = compact ? COMPACT_HEIGHT : HEIGHT,
                            .view = &ui, .build = build, .tick = tick, .idle = idle, .event = event,
-                           .closing = closing, .about = ui_about_for("player") };
+                           .about = ui_about_for("player") };
     hide = rearrange = false;
     drag_to = -1;
     const int r = ui_app_run(&app);
+    /* However the window went (its close box, Ctrl+Alt+W), music that is under way carries on in the tray. */
+    hide = engine_state() == ENGINE_PLAYING || engine_state() == ENGINE_PAUSED;
     if (asking != ASK_NOTHING) {
         ui_file_dialog_close(&dialog);
         asking = ASK_NOTHING;
