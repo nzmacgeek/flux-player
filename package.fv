@@ -1,5 +1,5 @@
 {
-    format: 1, name: "player", version: "0.2.0", release: 1, arch: "x86_64",
+    format: 1, name: "player", version: "0.2.1", release: 1, arch: "x86_64",
     summary: "Music Player",
     maintainer: "William McGrath <william@vworp.net>",
     description: "Play music: mp3, WAV, FLAC and Ogg Vorbis, with playlists, a graphic equalizer and skins. Double-click a sound file in Files to hear it.",

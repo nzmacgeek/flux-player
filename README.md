@@ -3,7 +3,8 @@
 ![Music Player with the song's title, artist and times, a level display, a position bar, and the playlist](docs/screenshot.png)
 
 Music Player for flux-os. Double-click a sound file in Files and it starts playing, or open it from the
-start menu and add your own. Packaged as `player`.
+start menu and add your own. Opening another while it is running adds it to the list and plays it, in the same
+window. Packaged as `player`.
 
 - **Formats:** mp3, WAV, FLAC and Ogg Vorbis, with the title and artist from the file.
 - **Playlists:** add files or a whole folder from your home folder or a CD or USB drive, remove and reorder,
