@@ -2,6 +2,6 @@
 {
     format: 1,
     programs: [
-        {name: "player", sources: ["src/player.c"], libs: ["audio", "ui", "gfx"]},
+        {name: "player", sources: ["src/player.c", "src/engine.c", "src/playlist.c", "src/skin.c"], libs: ["audio", "ui", "gfx"]},
     ],
 }

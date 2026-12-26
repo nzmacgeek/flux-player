@@ -1,13 +1,13 @@
 {
-    format: 1, name: "player", version: "0.1.0", release: 1, arch: "x86_64",
+    format: 1, name: "player", version: "0.2.0", release: 1, arch: "x86_64",
     summary: "Music Player",
     maintainer: "William McGrath <william@vworp.net>",
-    description: "Play mp3 music and sounds: play, pause and stop. Double-click a .mp3 file in Files to hear it.",
+    description: "Play music: mp3, WAV, FLAC and Ogg Vorbis, with playlists, a graphic equalizer and skins. Double-click a sound file in Files to hear it.",
     depends: ["desktop >= 0.7.0", "audio >= 0.7.0"],
     stage: [
         "bin/player",
     ],
     apps: [
-        {name: "player", title: "Music Player", icon: "file-music", exec: "/bin/player", description: "Play mp3 files", category: "Productivity", grants: ["audio"], at: "160,110", opens: [".mp3"]},
+        {name: "player", title: "Music Player", icon: "file-music", exec: "/bin/player", description: "Play music and playlists", category: "Productivity", grants: ["audio"], optional: ["data", "home", "volumes"], at: "200,60", opens: [".mp3", ".wav", ".flac", ".ogg", ".m3u", ".m3u8"]},
     ],
 }
