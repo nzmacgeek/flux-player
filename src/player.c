@@ -26,6 +26,7 @@
 #include "playlist.h"
 #include "skin.h"
 #include "theme.h"
+#include "ui_open.h"
 #include "version_flag.h"
 
 #define SETTINGS "/data/settings"
@@ -935,7 +936,8 @@ static void update(void)
                                             : "";
         label(status_label, status[0] != '\0' ? status : hint);
     }
-    app.tick_ms = asking != ASK_NOTHING || st == ENGINE_PLAYING ? 25 : 0;
+    /* woken twice a second even when still, to take a file opened meanwhile */
+    app.tick_ms = asking != ASK_NOTHING || st == ENGINE_PLAYING ? 25 : 500;
     ui_view_redraw(&ui);
 }
 
@@ -1228,10 +1230,40 @@ static void make_again(void)
     ui_app_redraw(&app);
 }
 
+/* A sound file or playlist opened while the player runs is added to the list and played (#577). */
+static void take_opened(void)
+{
+    static uint64_t next;
+    if (now_ms() < next) {
+        return;
+    }
+    next = now_ms() + 250;
+    char path[PLAYLIST_PATH_MAX];
+    while (ui_open_receive(path, sizeof(path)) == 1) {
+        const size_t before = list.count;
+        if (playlist_is_list(path)) {
+            (void)read_list(path);
+        } else {
+            (void)playlist_add(&list, path, NULL, 0);
+        }
+        if (list.count > before) {
+            selected = before;
+            play_entry(before);
+            follow_selection();
+        } else {
+            say("Nothing was added: the file has no songs, or the playlist is full.");
+        }
+        logged("took", file_name(path));
+        update();
+        ui_app_redraw(&app);
+    }
+}
+
 static void idle(void *arg)
 {
     (void)arg;
     pump_dialog();
+    take_opened();
     apply_skin(); /* a dialog's window brings the system theme with it */
     if (rearrange) {
         make_again();
