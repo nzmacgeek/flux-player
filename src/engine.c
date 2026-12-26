@@ -23,6 +23,19 @@ static struct fx_proxy mixer;
 static bool have_mixer;
 static int fd = -1;
 static struct audio_decoder *decoder;
+
+/*
+ * Where the sound goes. The mixer is the one output built in; an output plug-in (flux-os docs/audio.md, "Music
+ * Player") is another table like this. Each returns 0 or a negative value.
+ */
+struct output {
+    int (*open)(uint32_t hz, uint32_t channels);
+    int (*write)(const int16_t *pcm, size_t frames, size_t *taken);
+    uint64_t (*pending)(uint32_t hz); /* frames at `hz` taken and not yet played */
+    int (*flush)(void);
+    void (*close)(void);
+    void (*volume)(unsigned percent);
+};
 static enum engine_state state = ENGINE_EMPTY;
 static uint64_t stream;
 static bool stream_open;
@@ -59,13 +72,52 @@ bool engine_start(void)
     return have_mixer;
 }
 
+static int mixer_open(uint32_t hz, uint32_t channels)
+{
+    return Mixer_open(&mixer.c, (struct fi_str){ "music", 5 }, hz, channels, &stream);
+}
+
+static int mixer_write(const int16_t *samples, size_t frames, size_t *taken)
+{
+    uint64_t took = 0;
+    const struct fi_bytes bytes = { (const uint8_t *)samples, (uint32_t)(frames * stream_channels * 2) };
+    const int r = Mixer_write(&mixer.c, stream, bytes, &took);
+    *taken = (size_t)took / (2u * stream_channels);
+    return r;
+}
+
+static uint64_t mixer_left(uint32_t hz)
+{
+    uint64_t left = 0;
+    return Mixer_pending(&mixer.c, stream, &left) == 0 ? left * hz / 48000u : 0; /* `left` is in the card's frames */
+}
+
+static int mixer_empty(void)
+{
+    return Mixer_flush(&mixer.c, stream);
+}
+
+static void mixer_end(void)
+{
+    (void)Mixer_close(&mixer.c, stream);
+}
+
+static void mixer_loudness(unsigned percent)
+{
+    (void)Mixer_set_stream_volume(&mixer.c, stream, percent);
+}
+
+static const struct output mixer_output = { mixer_open, mixer_write, mixer_left, mixer_empty, mixer_end,
+                                            mixer_loudness };
+static const struct output *const out = &mixer_output;
+
 static void close_stream(bool drop)
 {
     if (stream_open) {
         if (drop) {
-            (void)Mixer_flush(&mixer.c, stream);
+            (void)out->flush();
         }
-        (void)Mixer_close(&mixer.c, stream);
+        out->close();
         stream_open = false;
     }
 }
@@ -73,7 +125,7 @@ static void close_stream(bool drop)
 /* Drop what is queued and decode from `frame` on. */
 static bool restart_at(uint64_t frame)
 {
-    if (stream_open && Mixer_flush(&mixer.c, stream) != 0) {
+    if (stream_open && out->flush() != 0) {
         close_stream(false);
     }
     chunk_frames = chunk_done = 0;
@@ -140,11 +192,7 @@ const struct audio_tags *engine_tags(void)
 /* Frames the mixer holds and has not played, at the file's rate. */
 static uint64_t queued(void)
 {
-    uint64_t left = 0;
-    if (!stream_open || Mixer_pending(&mixer.c, stream, &left) != 0) {
-        return 0;
-    }
-    return left * stream_hz / 48000u; /* `left` is in the card's frames */
+    return stream_open ? out->pending(stream_hz) : 0;
 }
 
 static uint64_t heard_frame(void)
@@ -179,13 +227,13 @@ static enum engine_result open_stream(void)
     if (stream_open) {
         return ENGINE_OK;
     }
-    if (Mixer_open(&mixer.c, (struct fi_str){ "music", 5 }, info->hz, info->channels, &stream) != 0) {
+    if (out->open(info->hz, info->channels) != 0) {
         return ENGINE_BUSY;
     }
     stream_open = true;
     stream_hz = info->hz;
     stream_channels = info->channels;
-    (void)Mixer_set_stream_volume(&mixer.c, stream, volume);
+    out->volume(volume);
     return ENGINE_OK;
 }
 
@@ -280,13 +328,10 @@ enum engine_result engine_feed(void)
             chunk_done = 0;
             eq_process(&eq, pcm, chunk_frames);
         }
-        uint64_t took = 0;
-        const struct fi_bytes bytes = { (const uint8_t *)(pcm + chunk_done * ch),
-                                        (uint32_t)((chunk_frames - chunk_done) * ch * 2) };
-        if (Mixer_write(&mixer.c, stream, bytes, &took) != 0) {
+        size_t frames = 0;
+        if (out->write(pcm + chunk_done * ch, chunk_frames - chunk_done, &frames) != 0) {
             return ENGINE_BROKEN;
         }
-        const size_t frames = (size_t)took / (2u * ch);
         if (frames == 0) {
             return ENGINE_OK; /* full: next time */
         }
@@ -310,7 +355,7 @@ void engine_set_volume(unsigned percent)
 {
     volume = percent > 100 ? 100 : percent;
     if (stream_open) {
-        (void)Mixer_set_stream_volume(&mixer.c, stream, volume);
+        out->volume(volume);
     }
 }
 

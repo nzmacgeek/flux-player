@@ -18,6 +18,7 @@
 #include <flux/object.h>
 
 #include "Tray.fi.h"
+#include "Window.fi.h"
 #include "about_window.h"
 #include "app.h"
 #include "engine.h"
@@ -76,7 +77,8 @@ static struct ui_file_dialog_window dialog;
 static struct ui_file_result picked;
 static enum asking asking = ASK_NOTHING;
 
-static bool hide, reopen;
+static bool hide;
+static bool rearrange; /* the window's contents, and maybe its size, are to be made again */
 static double drag_to = -1; /* seconds, while the position bar is held */
 static uint8_t levels[BANDS], peaks[BANDS];
 static unsigned shown_second;
@@ -954,6 +956,22 @@ static void set_column(int column, int value)
     set_equalizer();
 }
 
+/* The view is made again once the event that asked has been dealt with (idle). */
+static void show_equalizer(bool on)
+{
+    show_eq = on;
+    compact = false;
+    rearrange = true;
+    logged("showing", on ? "the equalizer" : "the playlist");
+}
+
+static void show_compact(bool on)
+{
+    compact = on;
+    rearrange = true;
+    logged("showing", on ? "the compact view" : "the full view");
+}
+
 static void pressed(void *arg, const struct ui_notice *notice)
 {
     (void)arg;
@@ -965,8 +983,8 @@ static void pressed(void *arg, const struct ui_notice *notice)
     case ID_NEXT: skip(true, false); break;
     case ID_SHUFFLE: playlist_set_shuffle(&list, !list.shuffle); break;
     case ID_REPEAT: list.repeat = (enum repeat)((list.repeat + 1) % 3); break;
-    case ID_EQUALIZER: show_eq = !show_eq; reopen = true; break;
-    case ID_COMPACT: compact = !compact; reopen = true; break;
+    case ID_EQUALIZER: show_equalizer(!show_eq); break;
+    case ID_COMPACT: show_compact(!compact); break;
     case ID_SKIN:
         choose_skin(skin_at + 1);
         logged("skin", skin.name);
@@ -1143,12 +1161,9 @@ static enum ui_handled key(void *arg, const struct ui_key_press *k)
         list.repeat = (enum repeat)((list.repeat + 1) % 3);
         save_settings();
     } else if (k->ch == 'e') {
-        show_eq = !show_eq;
-        compact = false;
-        reopen = true;
+        show_equalizer(compact || !show_eq);
     } else if (k->ch == 'c') {
-        compact = !compact;
-        reopen = true;
+        show_compact(!compact);
         save_settings();
     } else if (k->ch == 'o') {
         eq_on = !eq_on;
@@ -1192,13 +1207,34 @@ static void tick(void *arg)
     }
 }
 
+static bool build(void *arg, struct ui_app *a);
+
+/* Ask for the size the view needs, and build it. */
+static void make_again(void)
+{
+    const uint32_t height = compact ? COMPACT_HEIGHT : HEIGHT;
+    rearrange = false;
+    if (app.window.surf.h != height || app.window.surf.w != WIDTH) {
+        static struct fi_client c;
+        static uint8_t memory[1024];
+        fi_client_init(&c, app.window.conn, memory, sizeof(memory));
+        fi_client_begin(&c);
+        if (Window_resize(&c, WIDTH, height) != 0 || ui_window_buffer(&app.window, WIDTH, height) != 0) {
+            say("The window could not change size.");
+        }
+    }
+    ui_view_init(&ui, &app.font);
+    (void)build(NULL, &app);
+    ui_app_redraw(&app);
+}
+
 static void idle(void *arg)
 {
     (void)arg;
     pump_dialog();
     apply_skin(); /* a dialog's window brings the system theme with it */
-    if (reopen) {
-        ui_app_quit(&app);
+    if (rearrange) {
+        make_again();
     }
 }
 
@@ -1280,7 +1316,7 @@ static bool build(void *arg, struct ui_app *a)
     return true;
 }
 
-/* One window, until it is closed or has to be made again at another size. */
+/* One window, until it is closed. */
 static int show_window(void)
 {
     memset(&app, 0, sizeof(app));
@@ -1288,7 +1324,7 @@ static int show_window(void)
     app = (struct ui_app){ .title = "Music Player", .width = WIDTH, .height = compact ? COMPACT_HEIGHT : HEIGHT,
                            .view = &ui, .build = build, .tick = tick, .idle = idle, .event = event,
                            .closing = closing, .about = ui_about_for("player") };
-    hide = reopen = false;
+    hide = rearrange = false;
     drag_to = -1;
     const int r = ui_app_run(&app);
     if (asking != ASK_NOTHING) {
@@ -1403,7 +1439,7 @@ int main(int argc, char **argv)
     int r;
     for (;;) {
         r = show_window();
-        if (r == 0 && (reopen || (hide && wait_in_tray()))) {
+        if (r == 0 && hide && wait_in_tray()) {
             continue;
         }
         break;
