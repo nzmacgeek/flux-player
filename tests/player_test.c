@@ -109,7 +109,7 @@ static void test_skin(void)
     static const char partial[] = "# mine\r\n name = Mine \r\n text = #A0b1C2\r\n display=none\r\n";
     CHECK(skin_parse(partial, sizeof(partial) - 1, &s, &line));
     CHECK(strcmp(s.name, "Mine") == 0 && s.display == SKIN_NONE && s.set[SKIN_TEXT] && !s.set[SKIN_SURFACE]);
-    CHECK((s.colour[SKIN_TEXT] & 0xffffffu) == 11579842u && s.colour[SKIN_TEXT] >> 24 == 255u);
+    CHECK((s.colour[SKIN_TEXT] & 0xffffffu) == 10531266u && s.colour[SKIN_TEXT] >> 24 == 255u);
     CHECK(!skin_parse("name = x\ntext = red\n", 20, &s, &line) && line == 2);
     CHECK(!skin_parse("name = x\nshape = round\n", 23, &s, &line) && line == 2);
     CHECK(!skin_parse("display = bars\n", 15, &s, &line) && line == 0);
