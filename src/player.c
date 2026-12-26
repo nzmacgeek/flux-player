@@ -36,7 +36,7 @@
 
 #define WIDTH          600
 #define HEIGHT         560
-#define COMPACT_HEIGHT 176
+#define COMPACT_HEIGHT 196
 
 enum {
     ID_PREVIOUS = 1, ID_PLAY, ID_STOP, ID_NEXT, ID_SHUFFLE, ID_REPEAT, ID_EQUALIZER, ID_COMPACT, ID_SKIN,
@@ -1257,7 +1257,7 @@ static bool build(void *arg, struct ui_app *a)
     (void)arg, (void)a;
     ui.padding = 10;
     struct ui_layout *root = ui_view_column(&ui, NULL, UI_FILL, 8);
-    display_node = ui_view_custom(&ui, root, UI_FIXED(compact ? 84 : 104), draw_display, NULL);
+    display_node = ui_view_custom(&ui, root, UI_FIXED(104), draw_display, NULL);
     seek_node = ui_view_custom(&ui, root, UI_FIXED(20), draw_seek, NULL);
     ui_view_set_input(&ui, seek_node, seek_input, NULL);
     ui_view_follow(&ui, seek_node);
@@ -1276,12 +1276,12 @@ static bool build(void *arg, struct ui_app *a)
         (void)button(row, 84, ID_COMPACT, "Full view");
     } else {
         row = ui_view_row(&ui, root, UI_FIXED(30), 6);
-        shuffle_button = button(row, 100, ID_SHUFFLE, "Shuffle");
-        repeat_button = button(row, 96, ID_REPEAT, "Repeat");
-        (void)button(row, 84, ID_EQUALIZER, show_eq ? "Playlist" : "Equalizer");
-        (void)button(row, 70, ID_COMPACT, "Compact");
+        shuffle_button = button(row, 94, ID_SHUFFLE, "Shuffle");
+        repeat_button = button(row, 92, ID_REPEAT, "Repeat");
+        (void)button(row, 80, ID_EQUALIZER, show_eq ? "Playlist" : "Equalizer");
+        (void)button(row, 68, ID_COMPACT, "Compact");
         skin_button = button(row, 0, ID_SKIN, "Skin");
-        (void)button(row, 84, ID_LOAD_SKIN, "Load skin");
+        (void)button(row, 78, ID_LOAD_SKIN, "Load skin");
         content_node = ui_view_custom(&ui, root, UI_FILL, draw_content, NULL);
         ui_view_set_input(&ui, content_node, content_input, NULL);
         ui_view_follow(&ui, content_node);
