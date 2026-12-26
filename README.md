@@ -26,7 +26,10 @@ It cannot change the computer's volume or record, and sees only your home folder
 | Ctrl+Up, Ctrl+Down, Delete | move or remove the chosen song |
 | `n`, `p`, `v` | next, previous, stop |
 | `+`, `-` | volume |
-| `s`, `r`, `e`, `c`, `a` | shuffle, repeat, equalizer, compact view, add files |
+| `s`, `r`, `c` | shuffle, repeat, compact view |
+| `e`, `o` | show the equalizer, turn it on or off |
+| `k` | next skin |
+| `a` or Ctrl+O, Ctrl+S | add files, save the playlist |
 
 Keys work while the player's window is in front.
 

@@ -1150,8 +1150,19 @@ static enum ui_handled key(void *arg, const struct ui_key_press *k)
         compact = !compact;
         reopen = true;
         save_settings();
-    } else if (k->ch == 'a') {
+    } else if (k->ch == 'o') {
+        eq_on = !eq_on;
+        set_equalizer();
+        logged("equalizer", eq_on ? "on" : "off");
+        save_settings();
+    } else if (k->ch == 'k') {
+        choose_skin(skin_at + 1);
+        logged("skin", skin.name);
+        save_settings();
+    } else if (k->ch == 'a' || (ctrl && k->usage == 0x12)) { /* a, Ctrl+O */
         ask(ASK_FILES);
+    } else if (ctrl && k->usage == 0x16 && list.count > 0) { /* Ctrl+S */
+        ask(ASK_SAVE_LIST);
     } else {
         return UI_PASS;
     }
